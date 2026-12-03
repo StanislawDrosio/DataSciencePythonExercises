@@ -1,4 +1,4 @@
-# Data Science wspomagane programowanie w Pythonie
+# Data Science wspomagana programowaniem Python
 
 Ćwiczenia do kursu dla studentów informatyki: **12 laboratoriów (każde 2 × 45 min) + 2 dodatkowe** z analizy danych i data science,
 z naciskiem na dobre praktyki inżynierskie (testy, Git, SQL, reprodukowalność) i **odpowiedzialną pracę z asystentem AI**.
@@ -30,6 +30,8 @@ jupyter lab submissions/<TWÓJ_LOGIN>/lab01/lab.ipynb
 ```
 
 Oddawanie prac przez Pull Request – opis w [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Autograder w CI bierze testy i `scripts/grade.py` z gałęzi prowadzącego, a z PR tylko `submissions/<login>/`. Plik w oddaniu może mieć najwyżej 5 MB i nie może zawierać sekretów (tokenów, kluczy, plików `.env`). Punkty: laboratoria 60%, projekt 40%, próg 50% w każdej składowej.
 
 ## Zawartość
 
