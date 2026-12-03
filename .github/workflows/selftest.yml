@@ -1,6 +1,8 @@
 name: selftest-templates
 
-# Pilnuje, żeby szablony w labs/ ładowały się bez błędów składni oraz żeby dane były spójne.
+# Pilnuje szablonów w labs/: każdy test ma paść na NotImplementedError.
+# Uruchamiane na pull_request, żeby zmiana testów w PR prowadzącego była sprawdzona
+# przed mergem. Ocena prac studentów jest w autograde.yml (osobny, zaufany workflow).
 on:
   push:
     branches: [main]
@@ -13,15 +15,24 @@ permissions:
 jobs:
   templates:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt
+      - name: Zależności (bez JupyterLab)
+        run: |
+          python scripts/ci_requirements.py > /tmp/requirements-ci.txt
+          pip install -r /tmp/requirements-ci.txt
       - name: Szablony kompilują się
         run: python -m compileall -q labs tests scripts
-      - name: Szablony NIE przechodzą testów (są puste) – ale testy się ładują
-        run: |
-          python -m pytest tests -q --co
+      - name: Szablony padają na NotImplementedError
+        env:
+          MPLBACKEND: Agg
+        run: python scripts/selftest_templates.py
+      - name: Testy reguł autogradera
+        env:
+          MPLBACKEND: Agg
+        run: python -m pytest scripts/test_autograder.py -o python_files=test_*.py -o addopts= -q -p no:cacheprovider

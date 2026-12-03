@@ -1,7 +1,13 @@
 name: autograde
 
+# Grader i testy bierzemy z commita bazowego. pull_request_target czyta ten workflow
+# z main, więc student nie podmieni go w PR. Z PR kopiujemy wyłącznie submissions/.
+# Kod studenta uruchamiamy bez sekretów i bez prawa zapisu: token ma tylko
+# contents: read, dane logowania gita nie są zapisywane, a krok oceny czyści token
+# i usuwa .git zanim pytest zaimportuje exercises.py.
+
 on:
-  pull_request:
+  pull_request_target:
     branches: [main]
 
 permissions:
@@ -12,13 +18,61 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Zaufane źródło (commit bazowy)
+        uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Lista plików PR
+        env:
+          GIT_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          git -c http.extraheader="AUTHORIZATION: bearer ${GIT_AUTH_TOKEN}" \
+            fetch --no-tags --depth=1 origin "pull/${{ github.event.pull_request.number }}/head"
+          git diff --name-only "${{ github.event.pull_request.base.sha }}" FETCH_HEAD > /tmp/pr-files.txt
+
+      - name: Kod studenta — tylko submissions/
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+          path: _pr_untrusted
+          sparse-checkout: submissions
+          sparse-checkout-cone-mode: true
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -r requirements.txt
+
+      - name: Zależności (bez JupyterLab)
+        run: |
+          python scripts/ci_requirements.py > /tmp/requirements-ci.txt
+          pip install -r /tmp/requirements-ci.txt
+
+      - name: Podmień submissions/ na wersję z PR
+        run: python scripts/import_submissions.py _pr_untrusted/submissions submissions /tmp/import-report.json --replace
+
       - name: Oceń PR
-        run: python scripts/grade.py --base "origin/${{ github.base_ref }}" --author "${{ github.event.pull_request.user.login }}"
+        env:
+          GITHUB_TOKEN: ""
+          GH_TOKEN: ""
+          GITHUB_PAT: ""
+          ACTIONS_RUNTIME_TOKEN: ""
+          ACTIONS_ID_TOKEN_REQUEST_TOKEN: ""
+          ACTIONS_ID_TOKEN_REQUEST_URL: ""
+          MPLBACKEND: Agg
+          PYTHONDONTWRITEBYTECODE: "1"
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          rm -rf .git _pr_untrusted
+          python scripts/grade.py \
+            --author "$PR_AUTHOR" \
+            --head-ref "$PR_HEAD_REF" \
+            --files-from /tmp/pr-files.txt \
+            --import-report /tmp/import-report.json
