@@ -8,6 +8,8 @@ m = load("lab02")
 def _raises(exc, f, *a):
     try:
         f(*a)
+    except NotImplementedError:
+        raise
     except exc:
         return True
     return False

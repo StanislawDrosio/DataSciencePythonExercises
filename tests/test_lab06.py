@@ -17,6 +17,8 @@ def _db():
 def _raises(exc, f):
     try:
         f()
+    except NotImplementedError:
+        raise
     except exc:
         return True
     return False
