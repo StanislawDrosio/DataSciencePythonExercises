@@ -23,15 +23,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
 
+      # Trzy kropki: porównanie od punktu rozgałęzienia. Gałąź studenta założona na
+      # starszym main nie może dostać na listę zmian, które od tego czasu weszły do main.
       - name: Lista plików PR
         env:
           GIT_AUTH_TOKEN: ${{ github.token }}
         run: |
           git -c http.extraheader="AUTHORIZATION: bearer ${GIT_AUTH_TOKEN}" \
-            fetch --no-tags --depth=1 origin "pull/${{ github.event.pull_request.number }}/head"
-          git diff --name-only "${{ github.event.pull_request.base.sha }}" FETCH_HEAD > /tmp/pr-files.txt
+            fetch --no-tags origin "pull/${{ github.event.pull_request.number }}/head"
+          git diff --name-only "${{ github.event.pull_request.base.sha }}...FETCH_HEAD" > /tmp/pr-files.txt
 
       - name: Kod studenta — tylko submissions/
         uses: actions/checkout@v4

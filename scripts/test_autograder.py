@@ -331,6 +331,8 @@ def test_workflow_grades_from_base_without_write_token():
     assert text.count("persist-credentials: false") >= 2
     assert "sparse-checkout: submissions" in text
     assert 'ref: ${{ github.event.pull_request.base.sha }}' in text
+    assert 'base.sha }}...FETCH_HEAD' in text
+    assert "--depth=1" not in text
     assert 'GITHUB_TOKEN: ""' in text
     assert "rm -rf .git" in text
     assert "ci_requirements.py" in text
